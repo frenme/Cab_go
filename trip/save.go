@@ -1,0 +1,291 @@
+package trip
+
+import (
+	"crypto/rand"
+	"encoding/json"
+	"errors"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+)
+
+type Store struct {
+	mu      sync.Mutex
+	path    string
+	Riders  []Rider
+	Drivers []Driver
+	Trips   []Trip
+}
+
+type fileData struct {
+	Riders  []Rider  `json:"riders"`
+	Drivers []Driver `json:"drivers"`
+	Trips   []Trip   `json:"trips"`
+}
+
+func Open(path string) *Store {
+	store := &Store{
+		path:    path,
+		Riders:  []Rider{},
+		Drivers: []Driver{},
+		Trips:   []Trip{},
+	}
+	buf, err := os.ReadFile(path)
+	if err != nil {
+		return store
+	}
+	var file fileData
+	if json.Unmarshal(buf, &file) != nil {
+		return store
+	}
+	if file.Riders != nil {
+		store.Riders = file.Riders
+	}
+	if file.Drivers != nil {
+		store.Drivers = file.Drivers
+	}
+	if file.Trips != nil {
+		store.Trips = file.Trips
+	}
+	return store
+}
+
+func (s *Store) save() error {
+	file := fileData{Riders: s.Riders, Drivers: s.Drivers, Trips: s.Trips}
+	buf, err := json.MarshalIndent(file, "", "  ")
+	if err != nil {
+		return err
+	}
+	if err = os.MkdirAll(filepath.Dir(s.path), 0755); err != nil {
+		return err
+	}
+	return os.WriteFile(s.path, append(buf, '\n'), 0644)
+}
+
+func (s *Store) newID() (string, error) {
+	const letters = "abcdefghjkmnpqrstuvwxyz"
+	for n := 0; n < 8; n++ {
+		buf := make([]byte, 4)
+		if _, err := rand.Read(buf); err != nil {
+			return "", err
+		}
+		for i := range buf {
+			buf[i] = letters[int(buf[i])%len(letters)]
+		}
+		id := string(buf)
+		if s.riderIndex(id) < 0 && s.driverIndex(id) < 0 && s.tripIndex(id) < 0 {
+			return id, nil
+		}
+	}
+	return "", errors.New("busy")
+}
+
+func (s *Store) riderIndex(id string) int {
+	for i := range s.Riders {
+		if s.Riders[i].ID == id {
+			return i
+		}
+	}
+	return -1
+}
+
+func (s *Store) driverIndex(id string) int {
+	for i := range s.Drivers {
+		if s.Drivers[i].ID == id {
+			return i
+		}
+	}
+	return -1
+}
+
+func (s *Store) tripIndex(id string) int {
+	for i := range s.Trips {
+		if s.Trips[i].ID == id {
+			return i
+		}
+	}
+	return -1
+}
+
+func cleanCar(raw string) (string, error) {
+	car := strings.TrimSpace(raw)
+	if len(car) > 24 {
+		return "", errors.New("bad car")
+	}
+	if !plainText(car) {
+		return "", errors.New("bad car")
+	}
+	return car, nil
+}
+
+func (s *Store) AddRider(name string) (Rider, error) {
+	clean, err := cleanName(name)
+	if err != nil {
+		return Rider{}, err
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	id, err := s.newID()
+	if err != nil {
+		return Rider{}, err
+	}
+	rider := Rider{ID: id, Name: clean}
+	s.Riders = append(s.Riders, rider)
+	if err = s.save(); err != nil {
+		return Rider{}, err
+	}
+	return rider, nil
+}
+
+func (s *Store) AddDriver(name, car, area string) (Driver, error) {
+	clean, err := cleanName(name)
+	if err != nil {
+		return Driver{}, err
+	}
+	car, err = cleanCar(car)
+	if err != nil {
+		return Driver{}, err
+	}
+	if !knownArea(area) {
+		return Driver{}, errors.New("bad area")
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	id, err := s.newID()
+	if err != nil {
+		return Driver{}, err
+	}
+	driver := Driver{ID: id, Name: clean, Car: car, Area: area}
+	s.Drivers = append(s.Drivers, driver)
+	if err = s.save(); err != nil {
+		return Driver{}, err
+	}
+	return driver, nil
+}
+
+func (s *Store) SetOnline(id string, online bool) (Driver, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	index := s.driverIndex(id)
+	if index < 0 {
+		return Driver{}, errors.New("missing driver")
+	}
+	s.Drivers[index].Online = online
+	if err := s.save(); err != nil {
+		return Driver{}, err
+	}
+	return s.Drivers[index], nil
+}
+
+func (s *Store) AddTrip(riderID, from, to string) (Trip, error) {
+	if !knownArea(from) || !knownArea(to) {
+		return Trip{}, errors.New("bad area")
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	index := s.riderIndex(riderID)
+	if index < 0 {
+		return Trip{}, errors.New("missing rider")
+	}
+	id, err := s.newID()
+	if err != nil {
+		return Trip{}, err
+	}
+	trip := Trip{
+		ID:        id,
+		RiderID:   riderID,
+		RiderName: s.Riders[index].Name,
+		From:      from,
+		To:        to,
+		Status:    "open",
+	}
+	s.Trips = append(s.Trips, trip)
+	if err = s.save(); err != nil {
+		return Trip{}, err
+	}
+	return trip, nil
+}
+
+func (s *Store) TripsForRider(id string) ([]Trip, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.riderIndex(id) < 0 {
+		return nil, errors.New("missing rider")
+	}
+	out := []Trip{}
+	for _, trip := range s.Trips {
+		if trip.RiderID == id {
+			out = append(out, trip)
+		}
+	}
+	return out, nil
+}
+
+func (s *Store) TripsForDriver(id string) ([]Trip, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	index := s.driverIndex(id)
+	if index < 0 {
+		return nil, errors.New("missing driver")
+	}
+	driver := s.Drivers[index]
+	out := []Trip{}
+	for _, trip := range s.Trips {
+		if trip.DriverID == id {
+			out = append(out, trip)
+			continue
+		}
+		if driver.Online && trip.Status == "open" && trip.From == driver.Area {
+			out = append(out, trip)
+		}
+	}
+	return out, nil
+}
+
+func (s *Store) Accept(tripID, driverID string) (Trip, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	tripAt := s.tripIndex(tripID)
+	driverAt := s.driverIndex(driverID)
+	if tripAt < 0 {
+		return Trip{}, errors.New("missing trip")
+	}
+	if driverAt < 0 {
+		return Trip{}, errors.New("missing driver")
+	}
+	driver := s.Drivers[driverAt]
+	if !driver.Online {
+		return Trip{}, errors.New("offline")
+	}
+	if s.Trips[tripAt].From != driver.Area {
+		return Trip{}, errors.New("wrong area")
+	}
+	s.Trips[tripAt].Status = "accepted"
+	s.Trips[tripAt].DriverID = driver.ID
+	s.Trips[tripAt].DriverName = driver.Name
+	if err := s.save(); err != nil {
+		return Trip{}, err
+	}
+	return s.Trips[tripAt], nil
+}
+
+func (s *Store) Finish(tripID, driverID string) (Trip, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	tripAt := s.tripIndex(tripID)
+	if tripAt < 0 {
+		return Trip{}, errors.New("missing trip")
+	}
+	if s.driverIndex(driverID) < 0 {
+		return Trip{}, errors.New("missing driver")
+	}
+	if s.Trips[tripAt].DriverID != "" && s.Trips[tripAt].DriverID != driverID {
+		return Trip{}, errors.New("not yours")
+	}
+	s.Trips[tripAt].Status = "done"
+	if err := s.save(); err != nil {
+		return Trip{}, err
+	}
+	return s.Trips[tripAt], nil
+}
