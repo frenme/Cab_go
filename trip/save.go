@@ -182,6 +182,9 @@ func (s *Store) AddTrip(riderID, from, to string) (Trip, error) {
 	if !knownArea(from) || !knownArea(to) {
 		return Trip{}, errors.New("bad area")
 	}
+	if from == to {
+		return Trip{}, errors.New("same place")
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	index := s.riderIndex(riderID)
