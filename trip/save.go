@@ -286,7 +286,7 @@ func (s *Store) Finish(tripID, driverID string) (Trip, error) {
 	if s.driverIndex(driverID) < 0 {
 		return Trip{}, errors.New("missing driver")
 	}
-	if s.Trips[tripAt].DriverID != "" && s.Trips[tripAt].DriverID != driverID {
+	if s.Trips[tripAt].Status != "accepted" || s.Trips[tripAt].DriverID != driverID {
 		return Trip{}, errors.New("not yours")
 	}
 	s.Trips[tripAt].Status = "done"
