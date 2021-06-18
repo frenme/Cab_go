@@ -110,7 +110,7 @@ func (s *Store) tripIndex(id string) int {
 
 func cleanCar(raw string) (string, error) {
 	car := strings.TrimSpace(raw)
-	if len(car) > 24 {
+	if car == "" || len(car) > 24 {
 		return "", errors.New("bad car")
 	}
 	if !plainText(car) {
