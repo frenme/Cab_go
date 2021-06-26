@@ -16,6 +16,7 @@ type Driver struct {
 	ID     string `json:"id"`
 	Name   string `json:"name"`
 	Car    string `json:"car"`
+	Plate  string `json:"plate"`
 	Area   string `json:"area"`
 	Online bool   `json:"online"`
 }
@@ -26,6 +27,8 @@ type Trip struct {
 	RiderName  string   `json:"riderName"`
 	DriverID   string   `json:"driverId"`
 	DriverName string   `json:"driverName"`
+	Car        string   `json:"car"`
+	Plate      string   `json:"plate"`
 	From       string   `json:"from"`
 	To         string   `json:"to"`
 	Note       string   `json:"note"`
@@ -60,6 +63,14 @@ func cleanNote(raw string) (string, error) {
 		return "", errors.New("bad note")
 	}
 	return text, nil
+}
+
+func cleanPlate(raw string) (string, error) {
+	plate := strings.TrimSpace(raw)
+	if len(plate) < 2 || len(plate) > 10 || !plainText(plate) {
+		return "", errors.New("bad plate")
+	}
+	return plate, nil
 }
 
 func plainText(text string) bool {

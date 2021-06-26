@@ -79,14 +79,15 @@ func (a *App) drivers(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var body struct {
-		Name string `json:"name"`
-		Car  string `json:"car"`
-		Area string `json:"area"`
+		Name  string `json:"name"`
+		Car   string `json:"car"`
+		Plate string `json:"plate"`
+		Area  string `json:"area"`
 	}
 	if !readJSON(w, r, &body) {
 		return
 	}
-	driver, err := a.store.AddDriver(body.Name, body.Car, body.Area)
+	driver, err := a.store.AddDriver(body.Name, body.Car, body.Plate, body.Area)
 	if err != nil {
 		writeErr(w, http.StatusBadRequest, err.Error())
 		return

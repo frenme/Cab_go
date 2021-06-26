@@ -138,12 +138,16 @@ func (s *Store) AddRider(name string) (Rider, error) {
 	return rider, nil
 }
 
-func (s *Store) AddDriver(name, car, area string) (Driver, error) {
+func (s *Store) AddDriver(name, car, plate, area string) (Driver, error) {
 	clean, err := cleanName(name)
 	if err != nil {
 		return Driver{}, err
 	}
 	car, err = cleanCar(car)
+	if err != nil {
+		return Driver{}, err
+	}
+	plate, err = cleanPlate(plate)
 	if err != nil {
 		return Driver{}, err
 	}
@@ -156,7 +160,7 @@ func (s *Store) AddDriver(name, car, area string) (Driver, error) {
 	if err != nil {
 		return Driver{}, err
 	}
-	driver := Driver{ID: id, Name: clean, Car: car, Area: area}
+	driver := Driver{ID: id, Name: clean, Car: car, Plate: plate, Area: area}
 	s.Drivers = append(s.Drivers, driver)
 	if err = s.save(); err != nil {
 		return Driver{}, err
@@ -275,6 +279,9 @@ func (s *Store) Accept(tripID, driverID string) (Trip, error) {
 	s.Trips[tripAt].Status = "accepted"
 	s.Trips[tripAt].DriverID = driver.ID
 	s.Trips[tripAt].DriverName = driver.Name
+	s.Trips[tripAt].Car = driver.Car
+	s.Trips[tripAt].Plate = driver.Plate
+	s.Trips[tripAt].Steps = append(s.Trips[tripAt].Steps, "accepted")
 	if err := s.save(); err != nil {
 		return Trip{}, err
 	}

@@ -11,10 +11,13 @@ func TestRideRules(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err = store.AddDriver("Bob", " ", "Center"); err == nil || err.Error() != "bad car" {
+	if _, err = store.AddDriver("Bob", " ", "AA 100", "Center"); err == nil || err.Error() != "bad car" {
 		t.Fatalf("car %v", err)
 	}
-	driver, err := store.AddDriver("Bob", "Skoda", "Center")
+	if _, err = store.AddDriver("Bob", "Skoda", "A", "Center"); err == nil || err.Error() != "bad plate" {
+		t.Fatalf("plate %v", err)
+	}
+	driver, err := store.AddDriver("Bob", "Skoda", "AA 100", "Center")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -35,8 +38,8 @@ func TestRideRules(t *testing.T) {
 		t.Fatalf("finish %v", err)
 	}
 	got, err := store.Accept(trip.ID, driver.ID)
-	if err != nil || got.Status != "accepted" {
-		t.Fatal(err)
+	if err != nil || got.Status != "accepted" || got.Plate != "AA 100" || got.Car != "Skoda" {
+		t.Fatal(got, err)
 	}
 	if _, err = store.Accept(trip.ID, driver.ID); err == nil || err.Error() != "taken" {
 		t.Fatalf("taken %v", err)
