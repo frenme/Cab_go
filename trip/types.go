@@ -21,14 +21,17 @@ type Driver struct {
 }
 
 type Trip struct {
-	ID         string `json:"id"`
-	RiderID    string `json:"riderId"`
-	RiderName  string `json:"riderName"`
-	DriverID   string `json:"driverId"`
-	DriverName string `json:"driverName"`
-	From       string `json:"from"`
-	To         string `json:"to"`
-	Status     string `json:"status"`
+	ID         string   `json:"id"`
+	RiderID    string   `json:"riderId"`
+	RiderName  string   `json:"riderName"`
+	DriverID   string   `json:"driverId"`
+	DriverName string   `json:"driverName"`
+	From       string   `json:"from"`
+	To         string   `json:"to"`
+	Note       string   `json:"note"`
+	Fare       int      `json:"fare"`
+	Status     string   `json:"status"`
+	Steps      []string `json:"steps"`
 }
 
 func knownArea(area string) bool {
@@ -49,6 +52,14 @@ func cleanName(raw string) (string, error) {
 		return "", errors.New("bad name")
 	}
 	return name, nil
+}
+
+func cleanNote(raw string) (string, error) {
+	text := strings.TrimSpace(raw)
+	if len(text) > 80 || !plainText(text) {
+		return "", errors.New("bad note")
+	}
+	return text, nil
 }
 
 func plainText(text string) bool {

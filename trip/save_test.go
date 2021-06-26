@@ -21,12 +21,15 @@ func TestRideRules(t *testing.T) {
 	if _, err = store.SetOnline(driver.ID, true); err != nil {
 		t.Fatal(err)
 	}
-	if _, err = store.AddTrip(rider.ID, "Center", "Center"); err == nil || err.Error() != "same place" {
+	if _, err = store.AddTrip(rider.ID, "Center", "Center", ""); err == nil || err.Error() != "same place" {
 		t.Fatalf("same %v", err)
 	}
-	trip, err := store.AddTrip(rider.ID, "Center", "Airport")
-	if err != nil {
-		t.Fatal(err)
+	if _, err = store.AddTrip(rider.ID, "Center", "Airport", "bags!!"); err == nil || err.Error() != "bad note" {
+		t.Fatalf("note %v", err)
+	}
+	trip, err := store.AddTrip(rider.ID, "Center", "Airport", "two bags")
+	if err != nil || trip.Fare != 22 || trip.Note != "two bags" {
+		t.Fatal(trip, err)
 	}
 	if _, err = store.Finish(trip.ID, driver.ID); err == nil || err.Error() != "not yours" {
 		t.Fatalf("finish %v", err)

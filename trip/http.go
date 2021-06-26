@@ -22,6 +22,7 @@ func (a *App) Listen(addr string) error {
 func (a *App) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/api/areas", a.areas)
+	mux.HandleFunc("/api/fare", a.fare)
 	mux.HandleFunc("/api/riders", a.riders)
 	mux.HandleFunc("/api/drivers", a.drivers)
 	mux.HandleFunc("/api/drivers/online", a.online)
@@ -38,6 +39,19 @@ func (a *App) areas(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]interface{}{"areas": Areas})
+}
+
+func (a *App) fare(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		writeErr(w, http.StatusMethodNotAllowed, "bad method")
+		return
+	}
+	fare, err := Quote(r.URL.Query().Get("from"), r.URL.Query().Get("to"))
+	if err != nil {
+		writeErr(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]int{"fare": fare})
 }
 
 func (a *App) riders(w http.ResponseWriter, r *http.Request) {
@@ -132,11 +146,12 @@ func (a *App) trips(w http.ResponseWriter, r *http.Request) {
 		RiderID string `json:"riderId"`
 		From    string `json:"from"`
 		To      string `json:"to"`
+		Note    string `json:"note"`
 	}
 	if !readJSON(w, r, &body) {
 		return
 	}
-	trip, err := a.store.AddTrip(body.RiderID, body.From, body.To)
+	trip, err := a.store.AddTrip(body.RiderID, body.From, body.To, body.Note)
 	if err != nil {
 		writeErr(w, http.StatusBadRequest, err.Error())
 		return

@@ -178,12 +178,14 @@ func (s *Store) SetOnline(id string, online bool) (Driver, error) {
 	return s.Drivers[index], nil
 }
 
-func (s *Store) AddTrip(riderID, from, to string) (Trip, error) {
-	if !knownArea(from) || !knownArea(to) {
-		return Trip{}, errors.New("bad area")
+func (s *Store) AddTrip(riderID, from, to, note string) (Trip, error) {
+	fare, err := Quote(from, to)
+	if err != nil {
+		return Trip{}, err
 	}
-	if from == to {
-		return Trip{}, errors.New("same place")
+	note, err = cleanNote(note)
+	if err != nil {
+		return Trip{}, err
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -201,7 +203,10 @@ func (s *Store) AddTrip(riderID, from, to string) (Trip, error) {
 		RiderName: s.Riders[index].Name,
 		From:      from,
 		To:        to,
+		Note:      note,
+		Fare:      fare,
 		Status:    "open",
+		Steps:     []string{"open"},
 	}
 	s.Trips = append(s.Trips, trip)
 	if err = s.save(); err != nil {
