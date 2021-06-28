@@ -52,4 +52,15 @@ func TestRideRules(t *testing.T) {
 	if err != nil || len(rows) != 1 || rows[0].Status != "done" {
 		t.Fatal(rows, err)
 	}
+	if _, err = store.Cancel(done.ID, rider.ID); err == nil || err.Error() != "not open" {
+		t.Fatalf("cancel done %v", err)
+	}
+	other, err := store.AddTrip(rider.ID, "North", "South", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	cancelled, err := store.Cancel(other.ID, rider.ID)
+	if err != nil || cancelled.Status != "cancelled" {
+		t.Fatal(cancelled, err)
+	}
 }

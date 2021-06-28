@@ -29,6 +29,7 @@ func (a *App) Handler() http.Handler {
 	mux.HandleFunc("/api/trips", a.trips)
 	mux.HandleFunc("/api/trips/accept", a.accept)
 	mux.HandleFunc("/api/trips/finish", a.finish)
+	mux.HandleFunc("/api/trips/cancel", a.cancel)
 	mux.Handle("/", http.FileServer(http.Dir(a.page)))
 	return mux
 }
@@ -173,6 +174,26 @@ func (a *App) accept(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	trip, err := a.store.Accept(body.TripID, body.DriverID)
+	if err != nil {
+		writeErr(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, trip)
+}
+
+func (a *App) cancel(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		writeErr(w, http.StatusMethodNotAllowed, "bad method")
+		return
+	}
+	var body struct {
+		TripID  string `json:"tripId"`
+		RiderID string `json:"riderId"`
+	}
+	if !readJSON(w, r, &body) {
+		return
+	}
+	trip, err := a.store.Cancel(body.TripID, body.RiderID)
 	if err != nil {
 		writeErr(w, http.StatusBadRequest, err.Error())
 		return
