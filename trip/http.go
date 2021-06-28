@@ -22,7 +22,9 @@ func (a *App) Listen(addr string) error {
 func (a *App) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/api/areas", a.areas)
+	mux.HandleFunc("/api/board", a.board)
 	mux.HandleFunc("/api/fare", a.fare)
+	mux.HandleFunc("/api/desk", a.desk)
 	mux.HandleFunc("/api/riders", a.riders)
 	mux.HandleFunc("/api/drivers", a.drivers)
 	mux.HandleFunc("/api/drivers/online", a.online)
@@ -42,6 +44,27 @@ func (a *App) areas(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]interface{}{"areas": Areas})
+}
+
+func (a *App) board(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		writeErr(w, http.StatusMethodNotAllowed, "bad method")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]interface{}{"areas": a.store.Board()})
+}
+
+func (a *App) desk(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		writeErr(w, http.StatusMethodNotAllowed, "bad method")
+		return
+	}
+	desk, err := a.store.Desk(r.URL.Query().Get("driver"))
+	if err != nil {
+		writeErr(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, desk)
 }
 
 func (a *App) fare(w http.ResponseWriter, r *http.Request) {

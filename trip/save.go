@@ -231,7 +231,7 @@ func (s *Store) TripsForRider(id string) ([]Trip, error) {
 			out = append(out, trip)
 		}
 	}
-	return out, nil
+	return newestFirst(out), nil
 }
 
 func (s *Store) TripsForDriver(id string) ([]Trip, error) {
@@ -252,7 +252,7 @@ func (s *Store) TripsForDriver(id string) ([]Trip, error) {
 			out = append(out, trip)
 		}
 	}
-	return out, nil
+	return newestFirst(out), nil
 }
 
 func (s *Store) Accept(tripID, driverID string) (Trip, error) {

@@ -62,6 +62,14 @@ func TestRideRules(t *testing.T) {
 	if err != nil || len(rows) != 1 || rows[0].Status != "done" {
 		t.Fatal(rows, err)
 	}
+	desk, err := store.Desk(driver.ID)
+	if err != nil || desk.Done != 1 || desk.Earned != 22 {
+		t.Fatal(desk, err)
+	}
+	board := store.Board()
+	if len(board) != len(Areas) || board[0].Area != "Center" || board[0].Drivers != 1 {
+		t.Fatal(board)
+	}
 	if _, err = store.Cancel(done.ID, rider.ID); err == nil || err.Error() != "not open" {
 		t.Fatalf("cancel done %v", err)
 	}
