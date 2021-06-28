@@ -44,9 +44,19 @@ func TestRideRules(t *testing.T) {
 	if _, err = store.Accept(trip.ID, driver.ID); err == nil || err.Error() != "taken" {
 		t.Fatalf("taken %v", err)
 	}
-	done, err := store.Finish(trip.ID, driver.ID)
-	if err != nil || done.Status != "done" {
+	if _, err = store.Finish(trip.ID, driver.ID); err == nil || err.Error() != "too soon" {
+		t.Fatalf("early finish %v", err)
+	}
+	if _, err = store.Arrive(trip.ID, driver.ID); err != nil {
 		t.Fatal(err)
+	}
+	riding, err := store.Start(trip.ID, driver.ID)
+	if err != nil || riding.Status != "riding" {
+		t.Fatal(riding, err)
+	}
+	done, err := store.Finish(trip.ID, driver.ID)
+	if err != nil || done.Status != "done" || len(done.Steps) != 5 {
+		t.Fatal(done, err)
 	}
 	rows, err := store.TripsForRider(rider.ID)
 	if err != nil || len(rows) != 1 || rows[0].Status != "done" {

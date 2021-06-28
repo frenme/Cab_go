@@ -287,23 +287,3 @@ func (s *Store) Accept(tripID, driverID string) (Trip, error) {
 	}
 	return s.Trips[tripAt], nil
 }
-
-func (s *Store) Finish(tripID, driverID string) (Trip, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	tripAt := s.tripIndex(tripID)
-	if tripAt < 0 {
-		return Trip{}, errors.New("missing trip")
-	}
-	if s.driverIndex(driverID) < 0 {
-		return Trip{}, errors.New("missing driver")
-	}
-	if s.Trips[tripAt].Status != "accepted" || s.Trips[tripAt].DriverID != driverID {
-		return Trip{}, errors.New("not yours")
-	}
-	s.Trips[tripAt].Status = "done"
-	if err := s.save(); err != nil {
-		return Trip{}, err
-	}
-	return s.Trips[tripAt], nil
-}

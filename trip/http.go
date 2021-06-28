@@ -28,6 +28,8 @@ func (a *App) Handler() http.Handler {
 	mux.HandleFunc("/api/drivers/online", a.online)
 	mux.HandleFunc("/api/trips", a.trips)
 	mux.HandleFunc("/api/trips/accept", a.accept)
+	mux.HandleFunc("/api/trips/arrive", a.arrive)
+	mux.HandleFunc("/api/trips/start", a.start)
 	mux.HandleFunc("/api/trips/finish", a.finish)
 	mux.HandleFunc("/api/trips/cancel", a.cancel)
 	mux.Handle("/", http.FileServer(http.Dir(a.page)))
@@ -162,6 +164,18 @@ func (a *App) trips(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *App) accept(w http.ResponseWriter, r *http.Request) {
+	a.driverTrip(w, r, a.store.Accept)
+}
+
+func (a *App) arrive(w http.ResponseWriter, r *http.Request) {
+	a.driverTrip(w, r, a.store.Arrive)
+}
+
+func (a *App) start(w http.ResponseWriter, r *http.Request) {
+	a.driverTrip(w, r, a.store.Start)
+}
+
+func (a *App) driverTrip(w http.ResponseWriter, r *http.Request, fn func(string, string) (Trip, error)) {
 	if r.Method != http.MethodPost {
 		writeErr(w, http.StatusMethodNotAllowed, "bad method")
 		return
@@ -173,7 +187,7 @@ func (a *App) accept(w http.ResponseWriter, r *http.Request) {
 	if !readJSON(w, r, &body) {
 		return
 	}
-	trip, err := a.store.Accept(body.TripID, body.DriverID)
+	trip, err := fn(body.TripID, body.DriverID)
 	if err != nil {
 		writeErr(w, http.StatusBadRequest, err.Error())
 		return
@@ -202,23 +216,7 @@ func (a *App) cancel(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *App) finish(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodPost {
-		writeErr(w, http.StatusMethodNotAllowed, "bad method")
-		return
-	}
-	var body struct {
-		TripID   string `json:"tripId"`
-		DriverID string `json:"driverId"`
-	}
-	if !readJSON(w, r, &body) {
-		return
-	}
-	trip, err := a.store.Finish(body.TripID, body.DriverID)
-	if err != nil {
-		writeErr(w, http.StatusBadRequest, err.Error())
-		return
-	}
-	writeJSON(w, http.StatusOK, trip)
+	a.driverTrip(w, r, a.store.Finish)
 }
 
 func readJSON(w http.ResponseWriter, r *http.Request, dest interface{}) bool {
