@@ -81,4 +81,26 @@ func TestRideRules(t *testing.T) {
 	if err != nil || cancelled.Status != "cancelled" {
 		t.Fatal(cancelled, err)
 	}
+	cara, err := store.AddRider("Cara")
+	if err != nil {
+		t.Fatal(err)
+	}
+	dan, err := store.AddRider("Dan")
+	if err != nil {
+		t.Fatal(err)
+	}
+	first, err := store.AddTrip(cara.ID, "Center", "North", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = store.Accept(first.ID, driver.ID); err != nil {
+		t.Fatal(err)
+	}
+	second, err := store.AddTrip(dan.ID, "Center", "South", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = store.Accept(second.ID, driver.ID); err == nil || err.Error() != "busy" {
+		t.Fatalf("busy %v", err)
+	}
 }

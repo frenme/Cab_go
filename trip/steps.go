@@ -6,6 +6,15 @@ func activeStatus(status string) bool {
 	return status == "accepted" || status == "arrived" || status == "riding"
 }
 
+func (s *Store) driverBusy(id string) bool {
+	for _, trip := range s.Trips {
+		if trip.DriverID == id && activeStatus(trip.Status) {
+			return true
+		}
+	}
+	return false
+}
+
 func (s *Store) advance(tripID, driverID, from, to string) (Trip, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()

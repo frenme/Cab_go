@@ -276,6 +276,9 @@ func (s *Store) Accept(tripID, driverID string) (Trip, error) {
 	if s.Trips[tripAt].Status != "open" {
 		return Trip{}, errors.New("taken")
 	}
+	if s.driverBusy(driver.ID) {
+		return Trip{}, errors.New("busy")
+	}
 	s.Trips[tripAt].Status = "accepted"
 	s.Trips[tripAt].DriverID = driver.ID
 	s.Trips[tripAt].DriverName = driver.Name
