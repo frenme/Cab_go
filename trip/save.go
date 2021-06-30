@@ -197,6 +197,9 @@ func (s *Store) AddTrip(riderID, from, to, note string) (Trip, error) {
 	if index < 0 {
 		return Trip{}, errors.New("missing rider")
 	}
+	if s.riderIsOut(riderID) {
+		return Trip{}, errors.New("already out")
+	}
 	id, err := s.newID()
 	if err != nil {
 		return Trip{}, err

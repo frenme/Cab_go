@@ -103,4 +103,13 @@ func TestRideRules(t *testing.T) {
 	if _, err = store.Accept(second.ID, driver.ID); err == nil || err.Error() != "busy" {
 		t.Fatalf("busy %v", err)
 	}
+	if _, err = store.AddTrip(cara.ID, "South", "Airport", ""); err == nil || err.Error() != "already out" {
+		t.Fatalf("cara %v", err)
+	}
+	if _, err = store.AddTrip(rider.ID, "Station", "Airport", ""); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = store.AddTrip(rider.ID, "South", "North", ""); err == nil || err.Error() != "already out" {
+		t.Fatalf("ada %v", err)
+	}
 }

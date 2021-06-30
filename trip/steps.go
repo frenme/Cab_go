@@ -6,6 +6,15 @@ func activeStatus(status string) bool {
 	return status == "accepted" || status == "arrived" || status == "riding"
 }
 
+func (s *Store) riderIsOut(id string) bool {
+	for _, trip := range s.Trips {
+		if trip.RiderID == id && (trip.Status == "open" || activeStatus(trip.Status)) {
+			return true
+		}
+	}
+	return false
+}
+
 func (s *Store) driverBusy(id string) bool {
 	for _, trip := range s.Trips {
 		if trip.DriverID == id && activeStatus(trip.Status) {
