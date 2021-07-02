@@ -113,3 +113,49 @@ func TestRideRules(t *testing.T) {
 		t.Fatalf("ada %v", err)
 	}
 }
+
+func TestOfflineAndWrongArea(t *testing.T) {
+	store := Open(filepath.Join(t.TempDir(), "store.json"))
+	rider, err := store.AddRider("Ada")
+	if err != nil {
+		t.Fatal(err)
+	}
+	home, err := store.AddDriver("Bob", "Skoda", "AA 100", "Center")
+	if err != nil {
+		t.Fatal(err)
+	}
+	north, err := store.AddDriver("Finn", "Volvo", "CC 300", "North")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = store.SetOnline(north.ID, true); err != nil {
+		t.Fatal(err)
+	}
+	trip, err := store.AddTrip(rider.ID, "Center", "Airport", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = store.Accept(trip.ID, home.ID); err == nil || err.Error() != "offline" {
+		t.Fatalf("offline %v", err)
+	}
+	if _, err = store.Accept(trip.ID, north.ID); err == nil || err.Error() != "wrong area" {
+		t.Fatalf("area %v", err)
+	}
+	if _, err = store.SetOnline(home.ID, true); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = store.Accept(trip.ID, home.ID); err != nil {
+		t.Fatal(err)
+	}
+	desk, err := store.Desk(home.ID)
+	if err != nil || desk.Active != 1 || desk.Earned != 0 || desk.Done != 0 {
+		t.Fatal(desk, err)
+	}
+	if _, err = store.AddTrip("missing", "Center", "North", ""); err == nil || err.Error() != "missing rider" {
+		t.Fatalf("rider %v", err)
+	}
+	rows, err := store.TripsForDriver(north.ID)
+	if err != nil || len(rows) != 0 {
+		t.Fatal(rows, err)
+	}
+}
