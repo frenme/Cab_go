@@ -120,6 +120,20 @@
       });
     }
 
+    function moveArea(event) {
+      event.preventDefault();
+      Cab.post("/api/drivers/area", { id: profile.id, area: area }).then(function (res) {
+        if (!res.ok) {
+          setErr(res.data.error || "bad area");
+          return;
+        }
+        Cab.writeProfile("taxi.driver", res.data);
+        setProfile(res.data);
+        setArea(res.data.area);
+        setErr("");
+      });
+    }
+
     function forget() {
       localStorage.removeItem("taxi.driver");
       setProfile(null);
@@ -165,6 +179,12 @@
           className: profile.online ? "lamp on" : "lamp",
           onClick: toggle
         }, profile.online ? "Online" : "Go online"),
+        e("form", { onSubmit: moveArea },
+          e(Cab.Field, { label: "Move area" },
+            e("select", { value: area, onChange: function (event) { setArea(event.target.value); } }, options(props.areas))
+          ),
+          e("button", { className: "btn ghost small", type: "submit" }, "Move")
+        ),
         e(Cab.Banner, { text: err })
       );
     }

@@ -28,6 +28,7 @@ func (a *App) Handler() http.Handler {
 	mux.HandleFunc("/api/riders", a.riders)
 	mux.HandleFunc("/api/drivers", a.drivers)
 	mux.HandleFunc("/api/drivers/online", a.online)
+	mux.HandleFunc("/api/drivers/area", a.area)
 	mux.HandleFunc("/api/trips", a.trips)
 	mux.HandleFunc("/api/trips/accept", a.accept)
 	mux.HandleFunc("/api/trips/arrive", a.arrive)
@@ -114,6 +115,26 @@ func (a *App) drivers(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	driver, err := a.store.AddDriver(body.Name, body.Car, body.Plate, body.Area)
+	if err != nil {
+		writeErr(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, driver)
+}
+
+func (a *App) area(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		writeErr(w, http.StatusMethodNotAllowed, "bad method")
+		return
+	}
+	var body struct {
+		ID   string `json:"id"`
+		Area string `json:"area"`
+	}
+	if !readJSON(w, r, &body) {
+		return
+	}
+	driver, err := a.store.SetArea(body.ID, body.Area)
 	if err != nil {
 		writeErr(w, http.StatusBadRequest, err.Error())
 		return

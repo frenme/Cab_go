@@ -168,6 +168,26 @@ func (s *Store) AddDriver(name, car, plate, area string) (Driver, error) {
 	return driver, nil
 }
 
+func (s *Store) SetArea(id, area string) (Driver, error) {
+	if !knownArea(area) {
+		return Driver{}, errors.New("bad area")
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	index := s.driverIndex(id)
+	if index < 0 {
+		return Driver{}, errors.New("missing driver")
+	}
+	if s.driverBusy(id) {
+		return Driver{}, errors.New("busy")
+	}
+	s.Drivers[index].Area = area
+	if err := s.save(); err != nil {
+		return Driver{}, err
+	}
+	return s.Drivers[index], nil
+}
+
 func (s *Store) SetOnline(id string, online bool) (Driver, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()

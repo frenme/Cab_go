@@ -158,4 +158,14 @@ func TestOfflineAndWrongArea(t *testing.T) {
 	if err != nil || len(rows) != 0 {
 		t.Fatal(rows, err)
 	}
+	moved, err := store.SetArea(north.ID, "South")
+	if err != nil || moved.Area != "South" {
+		t.Fatal(moved, err)
+	}
+	if _, err = store.SetArea(home.ID, "North"); err == nil || err.Error() != "busy" {
+		t.Fatalf("move %v", err)
+	}
+	if _, err = store.SetArea(north.ID, "Moon"); err == nil || err.Error() != "bad area" {
+		t.Fatalf("moon %v", err)
+	}
 }
