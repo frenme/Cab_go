@@ -60,22 +60,31 @@
       }
     }, [props.areas]);
 
+    function refresh() {
+      if (!profile) {
+        return;
+      }
+      Cab.api("/api/trips?driver=" + encodeURIComponent(profile.id)).then(function (res) {
+        if (res.ok) {
+          setTrips(res.data.trips || []);
+        }
+      });
+      Cab.api("/api/desk?driver=" + encodeURIComponent(profile.id)).then(function (res) {
+        if (res.ok) {
+          setDesk(res.data);
+        }
+      });
+    }
+
     React.useEffect(function () {
       if (!profile) {
         return undefined;
       }
       var stop = false;
       function load() {
-        Cab.api("/api/trips?driver=" + encodeURIComponent(profile.id)).then(function (res) {
-          if (!stop && res.ok) {
-            setTrips(res.data.trips || []);
-          }
-        });
-        Cab.api("/api/desk?driver=" + encodeURIComponent(profile.id)).then(function (res) {
-          if (!stop && res.ok) {
-            setDesk(res.data);
-          }
-        });
+        if (!stop) {
+          refresh();
+        }
       }
       load();
       var timer = setInterval(load, 2000);
@@ -107,6 +116,7 @@
         Cab.writeProfile("taxi.driver", res.data);
         setProfile(res.data);
         setErr("");
+        refresh();
       });
     }
 
@@ -117,6 +127,7 @@
           return;
         }
         setErr("");
+        refresh();
       });
     }
 
@@ -131,6 +142,7 @@
         setProfile(res.data);
         setArea(res.data.area);
         setErr("");
+        refresh();
       });
     }
 

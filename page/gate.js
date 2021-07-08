@@ -27,7 +27,7 @@
           )
         )
       ),
-      e("p", { className: "board-label" }, open + (open === 1 ? " open trip" : " open trips") + " · " + drivers + " drivers online"),
+      e("p", { className: "board-label" }, open + (open === 1 ? " open trip" : " open trips") + " · " + drivers + (drivers === 1 ? " driver" : " drivers") + " online"),
       props.board && props.board.length ? e("div", { className: "board" }, props.board.map(function (row) {
         return e("article", { className: "tile", key: row.area },
           e("span", null, row.area),

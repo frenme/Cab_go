@@ -71,17 +71,26 @@
       };
     }, [from, to]);
 
+    function refresh() {
+      if (!profile) {
+        return;
+      }
+      Cab.api("/api/trips?rider=" + encodeURIComponent(profile.id)).then(function (res) {
+        if (res.ok) {
+          setTrips(res.data.trips || []);
+        }
+      });
+    }
+
     React.useEffect(function () {
       if (!profile) {
         return undefined;
       }
       var stop = false;
       function load() {
-        Cab.api("/api/trips?rider=" + encodeURIComponent(profile.id)).then(function (res) {
-          if (!stop && res.ok) {
-            setTrips(res.data.trips || []);
-          }
-        });
+        if (!stop) {
+          refresh();
+        }
       }
       load();
       var timer = setInterval(load, 2000);
@@ -118,7 +127,7 @@
         }
         setErr("");
         setNote("");
-        setTrips([res.data].concat(trips));
+        refresh();
       });
     }
 
@@ -129,6 +138,7 @@
           return;
         }
         setErr("");
+        refresh();
       });
     }
 
