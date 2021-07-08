@@ -8,8 +8,9 @@ import (
 var Areas = []string{"Center", "North", "South", "Station", "Airport"}
 
 type Rider struct {
-	ID   string `json:"id"`
-	Name string `json:"name"`
+	ID      string `json:"id"`
+	Name    string `json:"name"`
+	Blocked bool   `json:"blocked,omitempty"`
 }
 
 type Driver struct {
@@ -33,8 +34,59 @@ type Trip struct {
 	To         string   `json:"to"`
 	Note       string   `json:"note"`
 	Fare       int      `json:"fare"`
+	Surge      bool     `json:"surge,omitempty"`
+	Stars      int      `json:"stars,omitempty"`
+	Rated      bool     `json:"rated,omitempty"`
 	Status     string   `json:"status"`
 	Steps      []string `json:"steps"`
+}
+
+type Shift struct {
+	ID       string `json:"id"`
+	DriverID string `json:"driverId"`
+	Start    string `json:"start"`
+	End      string `json:"end"`
+	Minutes  int    `json:"minutes"`
+}
+
+type Receipt struct {
+	ID       string `json:"id"`
+	TripID   string `json:"tripId"`
+	RiderID  string `json:"riderId"`
+	DriverID string `json:"driverId"`
+	Fare     int    `json:"fare"`
+	Tip      int    `json:"tip"`
+	Method   string `json:"method"`
+}
+
+type Complaint struct {
+	ID       string `json:"id"`
+	TripID   string `json:"tripId"`
+	RiderID  string `json:"riderId"`
+	DriverID string `json:"driverId"`
+	Text     string `json:"text"`
+	Status   string `json:"status"`
+}
+
+type LostItem struct {
+	ID       string `json:"id"`
+	TripID   string `json:"tripId"`
+	RiderID  string `json:"riderId"`
+	DriverID string `json:"driverId"`
+	Item     string `json:"item"`
+	Status   string `json:"status"`
+}
+
+type Promo struct {
+	Code string `json:"code"`
+	Off  int    `json:"off"`
+	Uses int    `json:"uses"`
+}
+
+type Strike struct {
+	ID       string `json:"id"`
+	DriverID string `json:"driverId"`
+	TripID   string `json:"tripId"`
 }
 
 func knownArea(area string) bool {

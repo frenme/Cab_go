@@ -11,25 +11,43 @@ import (
 )
 
 type Store struct {
-	mu      sync.Mutex
-	path    string
-	Riders  []Rider
-	Drivers []Driver
-	Trips   []Trip
+	mu         sync.Mutex
+	path       string
+	Riders     []Rider
+	Drivers    []Driver
+	Trips      []Trip
+	Shifts     []Shift
+	Receipts   []Receipt
+	Complaints []Complaint
+	Lost       []LostItem
+	Promos     []Promo
+	Strikes    []Strike
 }
 
 type fileData struct {
-	Riders  []Rider  `json:"riders"`
-	Drivers []Driver `json:"drivers"`
-	Trips   []Trip   `json:"trips"`
+	Riders     []Rider     `json:"riders"`
+	Drivers    []Driver    `json:"drivers"`
+	Trips      []Trip      `json:"trips"`
+	Shifts     []Shift     `json:"shifts"`
+	Receipts   []Receipt   `json:"receipts"`
+	Complaints []Complaint `json:"complaints"`
+	Lost       []LostItem  `json:"lost"`
+	Promos     []Promo     `json:"promos"`
+	Strikes    []Strike    `json:"strikes"`
 }
 
 func Open(path string) *Store {
 	store := &Store{
-		path:    path,
-		Riders:  []Rider{},
-		Drivers: []Driver{},
-		Trips:   []Trip{},
+		path:       path,
+		Riders:     []Rider{},
+		Drivers:    []Driver{},
+		Trips:      []Trip{},
+		Shifts:     []Shift{},
+		Receipts:   []Receipt{},
+		Complaints: []Complaint{},
+		Lost:       []LostItem{},
+		Promos:     []Promo{},
+		Strikes:    []Strike{},
 	}
 	buf, err := os.ReadFile(path)
 	if err != nil {
@@ -48,11 +66,33 @@ func Open(path string) *Store {
 	if file.Trips != nil {
 		store.Trips = file.Trips
 	}
+	if file.Shifts != nil {
+		store.Shifts = file.Shifts
+	}
+	if file.Receipts != nil {
+		store.Receipts = file.Receipts
+	}
+	if file.Complaints != nil {
+		store.Complaints = file.Complaints
+	}
+	if file.Lost != nil {
+		store.Lost = file.Lost
+	}
+	if file.Promos != nil {
+		store.Promos = file.Promos
+	}
+	if file.Strikes != nil {
+		store.Strikes = file.Strikes
+	}
 	return store
 }
 
 func (s *Store) save() error {
-	file := fileData{Riders: s.Riders, Drivers: s.Drivers, Trips: s.Trips}
+	file := fileData{
+		Riders: s.Riders, Drivers: s.Drivers, Trips: s.Trips,
+		Shifts: s.Shifts, Receipts: s.Receipts, Complaints: s.Complaints,
+		Lost: s.Lost, Promos: s.Promos, Strikes: s.Strikes,
+	}
 	buf, err := json.MarshalIndent(file, "", "  ")
 	if err != nil {
 		return err
@@ -74,7 +114,7 @@ func (s *Store) newID() (string, error) {
 			buf[i] = letters[int(buf[i])%len(letters)]
 		}
 		id := string(buf)
-		if s.riderIndex(id) < 0 && s.driverIndex(id) < 0 && s.tripIndex(id) < 0 {
+		if !s.idUsed(id) {
 			return id, nil
 		}
 	}
