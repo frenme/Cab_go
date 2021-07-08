@@ -243,43 +243,11 @@ func (s *Store) SetOnline(id string, online bool) (Driver, error) {
 }
 
 func (s *Store) AddTrip(riderID, from, to, note string) (Trip, error) {
-	fare, err := Quote(from, to)
-	if err != nil {
-		return Trip{}, err
-	}
-	note, err = cleanNote(note)
-	if err != nil {
-		return Trip{}, err
-	}
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	index := s.riderIndex(riderID)
-	if index < 0 {
-		return Trip{}, errors.New("missing rider")
-	}
-	if s.riderIsOut(riderID) {
-		return Trip{}, errors.New("already out")
-	}
-	id, err := s.newID()
-	if err != nil {
-		return Trip{}, err
-	}
-	trip := Trip{
-		ID:        id,
-		RiderID:   riderID,
-		RiderName: s.Riders[index].Name,
-		From:      from,
-		To:        to,
-		Note:      note,
-		Fare:      fare,
-		Status:    "open",
-		Steps:     []string{"open"},
-	}
-	s.Trips = append(s.Trips, trip)
-	if err = s.save(); err != nil {
-		return Trip{}, err
-	}
-	return trip, nil
+	return s.place(riderID, from, to, note, "")
+}
+
+func (s *Store) Book(riderID, from, to, note, code string) (Trip, error) {
+	return s.place(riderID, from, to, note, code)
 }
 
 func (s *Store) TripsForRider(id string) ([]Trip, error) {
