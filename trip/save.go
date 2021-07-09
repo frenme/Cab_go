@@ -310,6 +310,9 @@ func (s *Store) Accept(tripID, driverID string) (Trip, error) {
 	if s.driverBusy(driver.ID) {
 		return Trip{}, errors.New("busy")
 	}
+	if s.strikeCount(driver.ID) >= 3 {
+		return Trip{}, errors.New("too many drops")
+	}
 	s.Trips[tripAt].Status = "accepted"
 	s.Trips[tripAt].DriverID = driver.ID
 	s.Trips[tripAt].DriverName = driver.Name
