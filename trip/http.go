@@ -35,6 +35,7 @@ func (a *App) Handler() http.Handler {
 	mux.HandleFunc("/api/trips/start", a.start)
 	mux.HandleFunc("/api/trips/finish", a.finish)
 	mux.HandleFunc("/api/trips/cancel", a.cancel)
+	a.more(mux)
 	mux.Handle("/", http.FileServer(http.Dir(a.page)))
 	return mux
 }
