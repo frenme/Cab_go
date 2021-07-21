@@ -86,9 +86,7 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   margin-left: 248px;
   min-height: 100vh;
   padding: 42px 48px 80px;
-  background:
-    radial-gradient(920px 420px at 100% -8%, rgba(240, 180, 41, 0.2), transparent 58%),
-    #100e0c;
+  background: #100e0c;
 }
 
 .stage-inner { max-width: 1080px; }
