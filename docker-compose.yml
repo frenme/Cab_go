@@ -1,0 +1,130 @@
+x-service: &service
+  restart: unless-stopped
+  read_only: true
+  cap_drop:
+    - ALL
+  security_opt:
+    - no-new-privileges:true
+  networks:
+    - back
+  depends_on:
+    postgres:
+      condition: service_healthy
+
+x-database: &database
+  LOG_LEVEL: ${LOG_LEVEL:-info}
+
+services:
+  postgres:
+    image: postgres:13.3-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:-cab}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/postgres/init.sh:/docker-entrypoint-initdb.d/init.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    networks:
+      - back
+
+  fleet:
+    <<: *service
+    build:
+      context: .
+      target: service
+      args:
+        SERVICE: fleet
+    environment:
+      <<: *database
+      DATABASE_URL: postgres://fleet:${DB_PASSWORD:-cab}@postgres:5432/fleet?sslmode=disable
+      RIDES_URL: http://rides:8080
+
+  rides:
+    <<: *service
+    build:
+      context: .
+      target: service
+      args:
+        SERVICE: rides
+    environment:
+      <<: *database
+      DATABASE_URL: postgres://rides:${DB_PASSWORD:-cab}@postgres:5432/rides?sslmode=disable
+      FLEET_URL: http://fleet:8080
+      BILLING_URL: http://billing:8080
+      DISPATCH_AFTER: ${DISPATCH_AFTER:-30s}
+      DISPATCH_EVERY: 5s
+
+  billing:
+    <<: *service
+    build:
+      context: .
+      target: service
+      args:
+        SERVICE: billing
+    environment:
+      <<: *database
+      DATABASE_URL: postgres://billing:${DB_PASSWORD:-cab}@postgres:5432/billing?sslmode=disable
+      RIDES_URL: http://rides:8080
+
+  care:
+    <<: *service
+    build:
+      context: .
+      target: service
+      args:
+        SERVICE: care
+    environment:
+      <<: *database
+      DATABASE_URL: postgres://care:${DB_PASSWORD:-cab}@postgres:5432/care?sslmode=disable
+      RIDES_URL: http://rides:8080
+
+  gateway:
+    <<: *service
+    build:
+      context: .
+      target: gateway
+      args:
+        SERVICE: gateway
+    depends_on:
+      - fleet
+      - rides
+      - billing
+      - care
+    environment:
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      FLEET_URL: http://fleet:8080
+      RIDES_URL: http://rides:8080
+      BILLING_URL: http://billing:8080
+      CARE_URL: http://care:8080
+      RATE_LIMIT: ${RATE_LIMIT:-30}
+      RATE_BURST: ${RATE_BURST:-60}
+    ports:
+      - "${PORT:-8090}:8080"
+    networks:
+      - front
+      - back
+
+  test:
+    profiles: ["test"]
+    build:
+      context: .
+      target: test
+    environment:
+      TEST_DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD:-postgres}@postgres:5432/postgres?sslmode=disable
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - back
+
+volumes:
+  pgdata:
+
+networks:
+  front:
+  back:
